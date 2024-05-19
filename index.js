@@ -5,4 +5,5 @@ function showData(params){
     let t2= 6;
     t2 ++;
     console.log(t2);
+    console.log("f1.1")
 }
