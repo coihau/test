@@ -1,7 +1,7 @@
 function showData(params){
     let a = 5;
     a = a+params;
-    console.log(a + "f1");
+    console.log(a + 1 + "f1");
     let t2= 6;
     t2 ++;
     console.log(t2);
