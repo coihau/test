@@ -247,7 +247,7 @@ function endGame(silent){clearInterval(game.timer);const was=game.on;game.on=fal
   if(silent||!was)return;const tot=game.right+game.wrong,pct=tot?Math.round(100*game.right/tot):0;
   const k=set.clef+"@"+set.bpm,prev=st.gameBest[k],rec=tot>=PAGES*N&&(prev==null||pct>prev);if(rec){st.gameBest[k]=pct;store.set("stats",st)}
   say("good",`<b>${game.right}/${tot} nốt đúng (${pct}%)</b><small>Tempo ${set.bpm} BPM${rec?" · kỷ lục mới":prev!=null?" · kỷ lục "+prev+"%":""}</small>`);score()}
-function bpm(v){set.bpm=Math.max(40,Math.min(200,v));store.set("set",set);$("bpm").textContent=set.bpm;
+function bpm(v){set.bpm=Math.max(20,Math.min(200,v));store.set("set",set);$("bpm").textContent=set.bpm;
   if(game.on){const now=performance.now(),ph=(now-game.t0)/game.beat;game.beat=60000/set.bpm;game.t0=now-ph*game.beat}}
 function intro(){$("gctl").hidden=set.mode!=="game";
   say("",`<small>${set.mode==="game"?"Chọn tempo rồi bấm Bắt đầu. Sai hay lỡ nhịp nhạc vẫn chạy tiếp.":"Đọc lần lượt từ trái sang phải, không tính giờ."}</small>`)}
