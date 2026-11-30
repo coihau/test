@@ -84,9 +84,6 @@ h1{font-size:20px;line-height:1.1;margin:0;font-weight:700;flex:1}
     <div class="score"><div><b id="sA">0</b><span id="sAl">đúng</span></div><div><b id="sB">0</b><span id="sBl">chuỗi</span></div></div>
     <button class="icon" id="openSet" aria-label="Cài đặt và bảng nốt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
   </header>
-  <div class="seg" id="clefSeg" role="group" aria-label="Chọn khóa">
-    <button data-v="treble">Khóa Son</button><button data-v="bass">Khóa Fa</button>
-  </div>
   <div class="seg sm" id="modeSeg" role="group" aria-label="Chế độ luyện">
     <button data-v="game">Theo nhịp</button><button data-v="seq">Tự do</button>
   </div>
@@ -102,6 +99,8 @@ h1{font-size:20px;line-height:1.1;margin:0;font-weight:700;flex:1}
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Cài đặt">
   <div class="panel">
     <h2>Cài đặt <button class="icon" id="closeSet" aria-label="Đóng"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></h2>
+    <h3>Khóa nhạc</h3>
+    <div class="seg" id="clefSeg" role="group" aria-label="Chọn khóa"><button data-v="treble">Khóa Son</button><button data-v="bass">Khóa Fa</button></div>
     <h3>Phạm vi nốt</h3><p class="tip" style="margin:0">Khóa Son: từ Đô giữa (dòng kẻ phụ dưới khuông) đến Son ngay trên dòng kẻ trên cùng. Khóa Fa: từ Son ở dòng kẻ dưới cùng đến Son ở khe thứ tư.</p>
     <h3>Tên nốt trên phím</h3>
     <div class="seg" id="nameSeg"><button data-v="vn">Đô Rê Mi</button><button data-v="en">C D E</button><button data-v="both">Cả hai</button></div>
