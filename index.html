@@ -81,7 +81,7 @@ h1{font-size:20px;line-height:1.1;margin:0;font-weight:700;flex:1}
     <button data-v="treble">Khóa Son</button><button data-v="bass">Khóa Fa</button><button data-v="both">Cả hai</button>
   </div>
   <div class="seg sm" id="modeSeg" role="group" aria-label="Chế độ luyện">
-    <button data-v="one">Từng nốt</button><button data-v="seq">Chuỗi 6 nốt</button><button data-v="time">60 giây</button>
+    <button data-v="one">Từng nốt</button><button data-v="seq">Chuỗi 8 nốt</button><button data-v="time">60 giây</button>
   </div>
   <div class="stage">
     <svg id="staff" viewBox="0 -1460 1700 1920" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Khuông nhạc"></svg>
@@ -120,7 +120,7 @@ const VN=["Đô","Rê","Mi","Fa","Son","La","Si"],EN=["C","D","E","F","G","A","B
 // diatonic index d = octave*7 + letter (C4 = 28). bottom = bottom staff line.
 const CLEF={treble:{bottom:30,path:TREBLE,dy:0,staff:[28,39],ledger:[28,39],name:"khóa Son"},
             bass:{bottom:18,path:BASS,dy:100,staff:[18,25],ledger:[18,25],name:"khóa Fa"}};
-const S=122,N=6;
+const S=122,N=8;
 const $=id=>document.getElementById(id);
 const store={get(k,d){try{const v=localStorage.getItem("notnhac."+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem("notnhac."+k,JSON.stringify(v))}catch(e){}}};
 const set=Object.assign({clef:"treble",mode:"one",names:"vn",sound:"on"},store.get("set",{}));
@@ -138,15 +138,15 @@ function ledgers(c,d,x,w){const b=CLEF[c].bottom,t=b+8;let s="";
 const clefSvg=c=>`<path class="cl" d="${CLEF[c].path}" transform="translate(60,${CLEF[c].dy})"/>`;
 const head=(x,y)=>`<ellipse class="nh" cx="${x}" cy="${y}" rx="150" ry="106" transform="rotate(-22 ${x} ${y})"/>`;
 const seq=()=>set.mode==="seq";
-const xOf=k=>seq()?1000+k*330:1150;
+const xOf=k=>seq()?950+k*290:1150;
 
 function noteSvg(n,k){const x=xOf(k),y=yOf(clef,n.d),up=n.d<CLEF[clef].bottom+4;
   const stem=up?`<rect class="nh" x="${x+117}" y="${y}" width="28" height="850"/>`:`<rect class="nh" x="${x-145}" y="${y-850}" width="28" height="850"/>`;
-  return `<g id="n${k}">${ledgers(clef,n.d,x,seq()?220:250)}${stem}${head(x,y)}</g>`}
+  return `<g id="n${k}">${ledgers(clef,n.d,x,seq()?200:250)}${stem}${head(x,y)}</g>`}
 function draw(){
-  const W=seq()?1000+(N-1)*330+300:1700;
+  const W=seq()?950+(N-1)*290+260:1700;
   $("staff").setAttribute("viewBox",`0 -1460 ${W} 1920`);
-  $("staff").innerHTML=`<g transform="scale(1,-1)">${seq()?`<rect class="cur" id="cur" x="${xOf(0)-170}" y="-440" width="340" height="1860" rx="60"/>`:""}${staffLines(20,W-20)}${clefSvg(clef)}<g id="notes" class="in">${batch.map(noteSvg).join("")}</g></g>`;
+  $("staff").innerHTML=`<g transform="scale(1,-1)">${seq()?`<rect class="cur" id="cur" x="${xOf(0)-150}" y="-440" width="300" height="1860" rx="60"/>`:""}${staffLines(20,W-20)}${clefSvg(clef)}<g id="notes" class="in">${batch.map(noteSvg).join("")}</g></g>`;
   $("staff").setAttribute("aria-label",`Khuông ${CLEF[clef].name} với ${batch.length} nốt nhạc`);
   setTimeout(()=>{const n=$("notes");n&&n.classList.remove("in")},30);
 }
@@ -183,7 +183,7 @@ function answer(i){
     else{flash(i,"bad",500);flash(n.d%7,"good",500);say("bad",`<b>Đây là ${name}</b><small>Bạn chọn ${VN[i]}</small>`)}
     idx++;const cur=$("cur");
     if(idx>=batch.length){locked=true;setTimeout(newBatch,ok?250:900)}
-    else if(cur)cur.setAttribute("x",xOf(idx)-170);
+    else if(cur)cur.setAttribute("x",xOf(idx)-150);
     if(!ok&&idx<batch.length){locked=true;setTimeout(()=>locked=false,450)}
     return;
   }
