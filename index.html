@@ -35,7 +35,12 @@ h1{font-size:20px;line-height:1.1;margin:0;font-weight:700;flex:1}
 #staff .cur{fill:var(--felt);opacity:.1}
 #notes .done .nh,#notes .done .ld{fill:var(--ok)}#notes .miss .nh{fill:var(--bad)}
 .stage{flex:none;display:flex;flex-direction:column;padding:0 10px}
-#staff{width:100%;height:min(34dvh,300px);display:block}
+#staff{width:100%;height:auto;display:block}
+.gctl{display:flex;gap:8px;align-items:center;justify-content:center;padding:6px 0 0}.gctl[hidden]{display:none}
+.gctl .icon{font-size:24px;font-weight:500}
+.bpm{min-width:72px;text-align:center;font-size:12px;color:var(--mute);line-height:1.1}.bpm b{display:block;font-size:22px;color:var(--ink);font-variant-numeric:tabular-nums}
+.go{min-height:44px;min-width:104px;padding:0 18px;border-radius:12px;border:0;background:var(--felt);color:#fff;font-weight:700}
+.prog{text-align:center;font-size:13px;color:var(--mute);min-height:18px}
 #staff .ln{fill:var(--ink)}#staff .cl{fill:var(--ink)}
 #notes{transition:transform .12s ease-out,opacity .1s}
 #notes.in{transform:translateX(120px);opacity:0;transition:none}
@@ -83,10 +88,12 @@ h1{font-size:20px;line-height:1.1;margin:0;font-weight:700;flex:1}
     <button data-v="treble">Khóa Son</button><button data-v="bass">Khóa Fa</button><button data-v="both">Cả hai</button>
   </div>
   <div class="seg sm" id="modeSeg" role="group" aria-label="Chế độ luyện">
-    <button data-v="one">Từng nốt</button><button data-v="seq">2 ô nhịp 4/4</button><button data-v="time">60 giây</button>
+    <button data-v="game">Theo nhịp</button><button data-v="seq">Tự do</button>
   </div>
   <div class="stage">
     <svg id="staff" viewBox="0 -1460 1700 1920" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Khuông nhạc"></svg>
+    <div class="gctl" id="gctl"><button class="icon" id="slower" aria-label="Chậm hơn">−</button><div class="bpm"><b id="bpm">60</b>BPM</div><button class="icon" id="faster" aria-label="Nhanh hơn">+</button><button class="go" id="go">Bắt đầu</button></div>
+    <div class="prog" id="prog"></div>
     <div class="msg" id="msg" aria-live="polite"><small>Chạm vào phím đúng tên nốt</small></div>
   </div>
   <div class="piano"><div class="keys" id="keys"></div></div>
@@ -100,6 +107,8 @@ h1{font-size:20px;line-height:1.1;margin:0;font-weight:700;flex:1}
     <div class="seg" id="nameSeg"><button data-v="vn">Đô Rê Mi</button><button data-v="en">C D E</button><button data-v="both">Cả hai</button></div>
     <h3>Âm thanh</h3>
     <div class="seg" id="soundSeg"><button data-v="on">Bật</button><button data-v="off">Tắt</button></div>
+    <h3>Tiếng gõ nhịp (chế độ theo nhịp)</h3>
+    <div class="seg" id="metroSeg"><button data-v="on">Bật</button><button data-v="off">Tắt</button></div>
     <h3>Thống kê</h3>
     <div class="stats"><div><b id="tTotal">0</b>đã trả lời</div><div><b id="tAcc">–</b>chính xác</div><div><b id="tBest">0</b>chuỗi dài nhất</div></div>
     <p class="weak" id="tBests"></p>
@@ -125,11 +134,10 @@ const CLEF={treble:{bottom:30,path:TREBLE,dy:0,staff:[28,39],ledger:[28,39],name
 const S=122,N=8;
 const $=id=>document.getElementById(id);
 const store={get(k,d){try{const v=localStorage.getItem("notnhac."+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem("notnhac."+k,JSON.stringify(v))}catch(e){}}};
-const set=Object.assign({clef:"treble",mode:"one",names:"vn",sound:"on"},store.get("set",{}));
-const st=Object.assign({right:0,total:0,best:0,miss:{},timeBest:{}},store.get("stats",{}));
-st.timeBest=st.timeBest||{};
+const set=Object.assign({clef:"treble",mode:"game",names:"vn",sound:"on",metro:"on",bpm:60},store.get("set",{}));
+const st=Object.assign({right:0,total:0,best:0,miss:{},gameBest:{}},store.get("stats",{}));
+st.gameBest=st.gameBest||{};
 let streak=0,batch=[],idx=0,clef="treble",lastKey="",locked=false,actx=null;
-let run={on:false,end:0,right:0,timer:0,over:false};
 
 const yOf=(c,d)=>12+(d-CLEF[c].bottom)*S;
 const label=d=>{const l=d%7;return{vn:VN[l],en:EN[l]}};
@@ -139,18 +147,17 @@ function ledgers(c,d,x,w){const b=CLEF[c].bottom,t=b+8;let s="";
   for(let l=t+2;l<=d;l+=2)s+=`<rect class="ln ld" x="${x-w}" y="${yOf(c,l)-15}" width="${2*w}" height="30"/>`;return s}
 const clefSvg=c=>`<path class="cl" d="${CLEF[c].path}" transform="translate(60,${CLEF[c].dy})"/>`;
 const head=(x,y)=>`<ellipse class="nh" cx="${x}" cy="${y}" rx="150" ry="106" transform="rotate(-22 ${x} ${y})"/>`;
-const seq=()=>set.mode==="seq";
-const xOf=k=>seq()?1760+k*680+(k>3?200:0):1150;
-
+const xOf=k=>1760+k*680+(k>3?200:0),W=7360,PAGES=4,LEAD=0.3;
+const game0=()=>({on:false,t0:0,beat:1000,g:-1,page:0,right:0,wrong:0,done:{},lastBeat:-99,timer:0});
+let game=game0();
 function noteSvg(n,k){const x=xOf(k),y=yOf(clef,n.d),up=n.d<CLEF[clef].bottom+4;
   const stem=up?`<rect class="nh" x="${x+117}" y="${y}" width="28" height="850"/>`:`<rect class="nh" x="${x-145}" y="${y-850}" width="28" height="850"/>`;
-  return `<g id="n${k}">${ledgers(clef,n.d,x,seq()?200:250)}${stem}${head(x,y)}</g>`}
+  return `<g id="n${k}">${ledgers(clef,n.d,x,200)}${stem}${head(x,y)}</g>`}
 const bars=()=>`<rect class="ln" x="4227" y="0" width="26" height="1000"/><rect class="ln" x="7180" y="0" width="26" height="1000"/><rect class="ln" x="7240" y="0" width="90" height="1000"/><text class="ts" x="1210" y="-744" transform="scale(1,-1)">4</text><text class="ts" x="1210" y="-256" transform="scale(1,-1)">4</text>`;
 function draw(){
-  const W=seq()?7360:1700;
   $("staff").setAttribute("viewBox",`0 -1460 ${W} 1920`);
-  $("staff").innerHTML=`<g transform="scale(1,-1)">${seq()?`<rect class="cur" id="cur" x="${xOf(0)-150}" y="-440" width="300" height="1860" rx="60"/>`:""}${staffLines(20,W-20)}${clefSvg(clef)}${seq()?bars():""}<g id="notes" class="in">${batch.map(noteSvg).join("")}</g></g>`;
-  $("staff").style.height=seq()?"auto":"";$("staff").setAttribute("aria-label",`Khuông ${CLEF[clef].name} với ${batch.length} nốt nhạc`);
+  $("staff").innerHTML=`<g transform="scale(1,-1)"><rect class="cur" id="cur" x="${xOf(idx)-150}" y="-440" width="300" height="1860" rx="60"/>${staffLines(20,W-20)}${clefSvg(clef)}${bars()}<g id="notes" class="in">${batch.map(noteSvg).join("")}</g></g>`;
+  $("staff").setAttribute("aria-label",`Khuông ${CLEF[clef].name}, 2 ô nhịp 4/4 với ${batch.length} nốt đen`);
   setTimeout(()=>{const n=$("notes");n&&n.classList.remove("in")},30);
 }
 function pick(prev){const [a,b]=CLEF[clef].staff,p=[];
@@ -160,10 +167,10 @@ function pick(prev){const [a,b]=CLEF[clef].staff,p=[];
 function newBatch(){
   clef=set.clef==="both"?(Math.random()<.5?"treble":"bass"):set.clef;
   let prev=lastKey.startsWith(clef)?+lastKey.slice(clef.length):-1;batch=[];
-  for(let k=0;k<(seq()?N:1);k++){prev=pick(prev);batch.push({d:prev})}
+  for(let k=0;k<N;k++){prev=pick(prev);batch.push({d:prev})}
   lastKey=clef+prev;idx=0;locked=false;resetKeys();draw();
 }
-function resetKeys(){document.querySelectorAll(".k").forEach(k=>{k.className="k";k.disabled=false})}
+function resetKeys(){document.querySelectorAll(".k").forEach(k=>{k.className="k"})}
 function flash(i,cls,ms){const k=document.querySelectorAll(".k")[i];k.classList.add(cls);setTimeout(()=>k.classList.remove(cls),ms)}
 // Audio: unlocked inside the first touch; iOS silent switch handled via audioSession / silent <audio>.
 let unlocked=false,silentEl=null;
@@ -190,48 +197,66 @@ function tone(d){if(set.sound!=="on"||!actx)return;try{
 function keyPitch(i){const base=batch[idx]?batch[idx].d:(clef==="bass"?21:34),d0=base-base%7+i;
   return [d0-7,d0,d0+7].sort((a,b)=>Math.abs(a-base)-Math.abs(b-base))[0]}
 function press(i){unlock();tone(keyPitch(i));answer(i)}
+function click(acc){if(set.sound!=="on"||set.metro!=="on"||!actx)return;try{const t=actx.currentTime,o=actx.createOscillator(),g=actx.createGain();
+  o.frequency.value=acc?1760:1180;g.gain.setValueAtTime(acc?.16:.1,t);g.gain.exponentialRampToValueAtTime(.001,t+.05);o.connect(g).connect(actx.destination);o.start(t);o.stop(t+.06)}catch(e){}}
+function press(i){unlock();tone(keyPitch(i));if(set.mode==="game")gameTap(i);else answer(i)}
 function say(cls,html){$("msg").className="msg "+cls;$("msg").innerHTML=html}
-function answer(i){
-  if(locked||run.over||!batch.length)return;
-  if(set.mode==="time"&&!run.on)startRun();
-  const n=batch[idx],ok=n.d%7===i,lb=label(n.d),key=clef+n.d,name=`${lb.vn} <small>(${lb.en})</small>`;
-  st.total++;
-  if(ok){st.right++;streak++;st.best=Math.max(st.best,streak);if(st.miss[key])st.miss[key]--;if(run.on)run.right++}
+function record(n,ok){const key=clef+n.d;st.total++;
+  if(ok){st.right++;streak++;st.best=Math.max(st.best,streak);if(st.miss[key])st.miss[key]--}
   else{streak=0;st.miss[key]=(st.miss[key]||0)+1}
-  store.set("stats",st);score();
-  if(seq()){
-    $("n"+idx).classList.add(ok?"done":"miss");
-    if(ok){flash(i,"good",160);say("good",`<b>${name}</b>`)}
-    else{flash(i,"bad",500);flash(n.d%7,"good",500);say("bad",`<b>Đây là ${name}</b><small>Bạn chọn ${VN[i]}</small>`)}
-    idx++;const cur=$("cur");
-    if(idx>=batch.length){locked=true;setTimeout(newBatch,ok?250:900)}
-    else if(cur)cur.setAttribute("x",xOf(idx)-150);
-    if(!ok&&idx<batch.length){locked=true;setTimeout(()=>locked=false,450)}
-    return;
-  }
-  locked=true;const ks=document.querySelectorAll(".k");
-  ks[n.d%7].classList.add("good");$("n0").classList.add(ok?"done":"miss");
-  if(ok)say("good",`<b>Đúng: ${name}</b>`);
-  else{ks[i].classList.add("bad");say("bad",`<b>Đây là ${name}</b><small>Bạn chọn ${VN[i]}</small>`)}
-  setTimeout(()=>{if(!run.over)newBatch()},ok?150:(set.mode==="time"?700:1700));
+  store.set("stats",st)}
+const nm=n=>{const lb=label(n.d);return `${lb.vn} <small>(${lb.en})</small>`};
+// Free mode: self-paced, left to right
+function answer(i){
+  if(locked||!batch.length)return;
+  const n=batch[idx],ok=n.d%7===i;record(n,ok);score();
+  $("n"+idx).classList.add(ok?"done":"miss");
+  if(ok){flash(i,"good",160);say("good",`<b>${nm(n)}</b>`)}
+  else{flash(i,"bad",500);flash(n.d%7,"good",500);say("bad",`<b>Đây là ${nm(n)}</b><small>Bạn chọn ${VN[i]}</small>`)}
+  idx++;const cur=$("cur");
+  if(idx>=batch.length){locked=true;setTimeout(newBatch,ok?250:900)}
+  else if(cur)cur.setAttribute("x",xOf(idx)-150);
+  if(!ok&&idx<batch.length){locked=true;setTimeout(()=>locked=false,450)}
 }
-function startRun(){run={on:true,end:Date.now()+60000,right:0,over:false,timer:setInterval(tick,200)};tick()}
-function stopRun(){clearInterval(run.timer);run={on:false,end:0,right:0,timer:0,over:false}}
-function tick(){if(!run.on)return;const left=Math.max(0,Math.ceil((run.end-Date.now())/1000));
-  $("sB").textContent=left;
-  if(left<=0){clearInterval(run.timer);run.on=false;run.over=true;locked=true;
-    const prev=st.timeBest[set.clef]||0,rec=run.right>prev;if(rec)st.timeBest[set.clef]=run.right;store.set("stats",st);
-    resetKeys();
-    say("good",`<b>Hết giờ: ${run.right} nốt đúng</b><small>${rec?"Kỷ lục mới!":"Kỷ lục: "+prev+" nốt"}</small><br><button class="again" id="again">Chơi lại</button>`);
-    $("again").addEventListener("click",()=>{stopRun();intro();newBatch()});score()}}
-function intro(){const t={one:"Chạm vào phím đúng tên nốt",seq:"Đọc lần lượt 8 nốt đen trong 2 ô nhịp 4/4, từ trái sang phải",time:"Bấm phím đầu tiên để bắt đầu đếm 60 giây"}[set.mode];say("",`<small>${t}</small>`)}
+// Game mode: a beat per note, wrong or missed notes never stop the music
+function judge(k,i){const n=batch[k%N],ok=i>=0&&n.d%7===i;game.done[k]=1;record(n,ok);
+  ok?game.right++:game.wrong++;
+  const el=$("n"+(k%N));el&&el.classList.add(ok?"done":"miss");
+  if(ok){flash(i,"good",140);say("good",`<b>${nm(n)}</b>`)}
+  else if(i>=0){flash(i,"bad",300);flash(n.d%7,"good",300);say("bad",`<b>Đây là ${nm(n)}</b>`)}
+  else{flash(n.d%7,"good",300);say("bad",`<b>Lỡ nhịp: ${nm(n)}</b>`)}
+  score()}
+function gameTap(i){if(!game.on)return;const g=Math.floor((performance.now()-game.t0)/game.beat+LEAD);
+  if(g!==game.g||g<0||g>=PAGES*N||game.done[g])return;judge(g,i)}
+function gameTick(){const ph=(performance.now()-game.t0)/game.beat,b=Math.floor(ph);
+  if(b!==game.lastBeat){game.lastBeat=b;if(b>=-4&&b<PAGES*N)click(b<0||b%4===0);if(b<0)say("",`<b>${-b}</b><small>Đếm nhịp, chuẩn bị...</small>`)}
+  const g=Math.floor(ph+LEAD);if(g===game.g)return;
+  for(let k=Math.max(0,game.g);k<g&&k<PAGES*N;k++)if(!game.done[k])judge(k,-1);
+  game.g=g;if(g<0)return;
+  if(g>=PAGES*N){endGame(false);return}
+  const page=Math.floor(g/N);if(page!==game.page){game.page=page;newBatch()}
+  idx=g%N;const c=$("cur");c&&c.setAttribute("x",xOf(idx)-150);
+  if(g===0)say("",`<small>Bấm đúng nốt theo từng nhịp</small>`);
+  $("prog").textContent=`Ô nhịp ${Math.floor(g/4)+1}/${PAGES*2}`;
+}
+function startGame(){unlock();clearInterval(game.timer);lastKey="";streak=0;game=game0();newBatch();
+  game.on=true;game.beat=60000/set.bpm;game.t0=performance.now()+4*game.beat;game.timer=setInterval(gameTick,12);
+  $("go").textContent="Dừng";score();gameTick()}
+function endGame(silent){clearInterval(game.timer);const was=game.on;game.on=false;$("go").textContent="Bắt đầu";$("prog").textContent="";
+  if(silent||!was)return;const tot=game.right+game.wrong,pct=tot?Math.round(100*game.right/tot):0;
+  const k=set.clef+"@"+set.bpm,prev=st.gameBest[k],rec=tot>=PAGES*N&&(prev==null||pct>prev);if(rec){st.gameBest[k]=pct;store.set("stats",st)}
+  say("good",`<b>${game.right}/${tot} nốt đúng (${pct}%)</b><small>Tempo ${set.bpm} BPM${rec?" · kỷ lục mới":prev!=null?" · kỷ lục "+prev+"%":""}</small>`);score()}
+function bpm(v){set.bpm=Math.max(40,Math.min(200,v));store.set("set",set);$("bpm").textContent=set.bpm;
+  if(game.on){const now=performance.now(),ph=(now-game.t0)/game.beat;game.beat=60000/set.bpm;game.t0=now-ph*game.beat}}
+function intro(){$("gctl").hidden=set.mode!=="game";
+  say("",`<small>${set.mode==="game"?"Chọn tempo rồi bấm Bắt đầu. Sai hay lỡ nhịp nhạc vẫn chạy tiếp.":"Đọc lần lượt từ trái sang phải, không tính giờ."}</small>`)}
 const CN={treble:"khóa Son",bass:"khóa Fa",both:"cả hai khóa"};
 function score(){
-  if(set.mode==="time"){$("sA").textContent=run.right;$("sAl").textContent="đúng";$("sBl").textContent="giây";if(!run.on)$("sB").textContent=run.over?0:60}
+  if(set.mode==="game"){$("sA").textContent=game.right;$("sAl").textContent="đúng";$("sB").textContent=game.wrong;$("sBl").textContent="sai"}
   else{$("sA").textContent=st.right;$("sAl").textContent="đúng";$("sB").textContent=streak;$("sBl").textContent="chuỗi"}
   $("tTotal").textContent=st.total;$("tAcc").textContent=st.total?Math.round(100*st.right/st.total)+"%":"–";$("tBest").textContent=st.best;
-  const tb=Object.entries(st.timeBest).map(([k,v])=>`${CN[k]} ${v} nốt`);
-  $("tBests").textContent=tb.length?"Kỷ lục 60 giây: "+tb.join(", ")+".":"Chưa có kỷ lục 60 giây.";
+  const tb=Object.entries(st.gameBest).map(([k,v])=>{const [c,b]=k.split("@");return `${CN[c]} ${b} BPM: ${v}%`});
+  $("tBests").textContent=tb.length?"Kỷ lục chế độ theo nhịp: "+tb.join("; ")+".":"Chưa có kỷ lục ở chế độ theo nhịp.";
   const weak=Object.entries(st.miss).filter(e=>e[1]>0).sort((a,b)=>b[1]-a[1]).slice(0,4)
     .map(([k,v])=>{const c=k.startsWith("treble")?"treble":"bass",d=+k.slice(c.length),n=label(d);return `${n.vn} ${n.en} (${c==="treble"?"Son":"Fa"})`});
   $("weak").textContent=weak.length?"Hay nhầm: "+weak.join(", ")+". Các nốt này sẽ xuất hiện nhiều hơn.":"Chưa có nốt nào hay nhầm.";
@@ -244,14 +269,18 @@ function ref(c){const [a,b]=CLEF[c].staff,x0=900,step=500,W=x0+(b-a+1)*step+60;l
     txt+=`<text x="${x}" y="1110" text-anchor="middle">${n.vn}</text><text class="o" x="${x}" y="1330" text-anchor="middle">${n.en}</text>`}
   const top=Math.max(yOf(c,b)+150,1400),h=top+1420;
   $(c==="treble"?"refT":"refB").innerHTML=`<svg viewBox="0 ${-top} ${W} ${h}" style="width:${Math.round(W*250/h)}px"><g transform="scale(1,-1)">${staffLines(20,W-20)}${clefSvg(c)}${notes}</g>${txt}</svg>`}
-function segs(){for(const [id,k] of [["clefSeg","clef"],["modeSeg","mode"],["nameSeg","names"],["soundSeg","sound"]])
+function segs(){for(const [id,k] of [["clefSeg","clef"],["modeSeg","mode"],["nameSeg","names"],["soundSeg","sound"],["metroSeg","metro"]])
   document.querySelectorAll(`#${id} button`).forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===set[k]))}
 function bindSeg(id,k,after){$(id).addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;set[k]=b.dataset.v;store.set("set",set);segs();after&&after()})}
-const restart=()=>{stopRun();lastKey="";intro();score();newBatch()};
+const restart=()=>{endGame(true);game=game0();streak=0;lastKey="";intro();score();newBatch()};
 bindSeg("clefSeg","clef",restart);
 bindSeg("modeSeg","mode",restart);
-bindSeg("nameSeg","names",()=>{keys();newBatch()});
+bindSeg("nameSeg","names",keys);
 bindSeg("soundSeg","sound");
+bindSeg("metroSeg","metro");
+$("slower").addEventListener("click",()=>bpm(set.bpm-5));
+$("faster").addEventListener("click",()=>bpm(set.bpm+5));
+$("go").addEventListener("click",()=>game.on?endGame(false):startGame());
 $("keys").addEventListener("pointerdown",e=>{const b=e.target.closest(".k");if(!b)return;e.preventDefault();press(+b.dataset.i)});
 $("keys").addEventListener("click",e=>{const b=e.target.closest(".k");if(b&&e.detail===0)press(+b.dataset.i)});
 $("keys").addEventListener("touchend",()=>unlock(),{passive:true});
@@ -261,10 +290,10 @@ const closeSheet=()=>$("sheet").classList.remove("open");
 $("openSet").addEventListener("click",()=>{score();$("sheet").classList.add("open");$("closeSet").focus()});
 $("closeSet").addEventListener("click",closeSheet);
 $("sheet").addEventListener("click",e=>{if(e.target===$("sheet"))closeSheet()});
-$("reset").addEventListener("click",()=>{st.right=st.total=st.best=0;st.miss={};st.timeBest={};streak=0;store.set("stats",st);score()});
+$("reset").addEventListener("click",()=>{st.right=st.total=st.best=0;st.miss={};st.gameBest={};streak=0;store.set("stats",st);score()});
 
-if(!["one","seq","time"].includes(set.mode))set.mode="one";
-keys();segs();intro();score();ref("treble");ref("bass");newBatch();
+if(!["seq","game"].includes(set.mode))set.mode="game";
+keys();segs();bpm(set.bpm);intro();score();ref("treble");ref("bass");newBatch();
 }
 </script>
 </body>
