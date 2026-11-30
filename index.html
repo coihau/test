@@ -34,7 +34,7 @@ h1{font-size:20px;line-height:1.1;margin:0;font-weight:700;flex:1}
 #staff .ts{fill:var(--ink);font:800 640px "Be Vietnam Pro",sans-serif;text-anchor:middle;dominant-baseline:central}
 #staff .cur{fill:var(--felt);opacity:.1}
 #notes .done .nh,#notes .done .ld{fill:var(--ok)}#notes .miss .nh{fill:var(--bad)}
-.stage{flex:none;display:flex;flex-direction:column;padding:0 10px}
+.stage{flex:none;display:flex;flex-direction:column;padding:4px 10px 0}
 #staff{width:100%;height:auto;display:block}
 .gctl{display:flex;gap:8px;align-items:center;justify-content:center;padding:6px 0 0}.gctl[hidden]{display:none}
 .gctl .icon{font-size:24px;font-weight:500}
@@ -52,7 +52,7 @@ h1{font-size:20px;line-height:1.1;margin:0;font-weight:700;flex:1}
 .msg small{color:var(--mute);font-size:14px}
 .piano{flex:1;display:flex;min-height:150px;margin-top:6px;background:var(--lac);padding:10px 8px calc(14px + env(safe-area-inset-bottom));border-top:3px solid var(--felt);border-radius:18px 18px 0 0}
 .keys{flex:1;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
-.k{height:100%;min-height:130px;border:0;border-radius:0 0 10px 10px;background:linear-gradient(#e9e9e5,var(--key) 18%);color:#16171b;display:flex;flex-direction:column;justify-content:flex-start;align-items:center;padding-top:18px;font-weight:700;font-size:17px;box-shadow:inset 0 -6px 0 #d9d9d3;transition:transform .06s,background .15s}
+.k{height:100%;min-height:130px;border:0;border-radius:0 0 10px 10px;background:linear-gradient(#e9e9e5,var(--key) 18%);color:#16171b;display:flex;flex-direction:column;justify-content:flex-start;align-items:center;padding-top:18px;font-weight:700;font-size:17px;box-shadow:inset 0 -6px 0 #d9d9d3;transition:transform .06s}
 .k span{font-weight:400;font-size:13px;color:#6b6d73}
 .k:active{transform:translateY(2px);box-shadow:inset 0 -3px 0 #d9d9d3}
 .k.good{background:var(--ok);color:#fff;box-shadow:inset 0 -6px 0 #136b39}.k.good span{color:#e3f5ea}
@@ -84,9 +84,6 @@ h1{font-size:20px;line-height:1.1;margin:0;font-weight:700;flex:1}
     <div class="score"><div><b id="sA">0</b><span id="sAl">đúng</span></div><div><b id="sB">0</b><span id="sBl">chuỗi</span></div></div>
     <button class="icon" id="openSet" aria-label="Cài đặt và bảng nốt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
   </header>
-  <div class="seg sm" id="modeSeg" role="group" aria-label="Chế độ luyện">
-    <button data-v="game">Theo nhịp</button><button data-v="seq">Tự do</button>
-  </div>
   <div class="stage">
     <svg id="staff" viewBox="0 -1460 1700 1920" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Khuông nhạc"></svg>
     <div class="gctl" id="gctl"><button class="icon" id="slower" aria-label="Chậm hơn">−</button><div class="bpm"><b id="bpm">60</b>BPM</div><button class="icon" id="faster" aria-label="Nhanh hơn">+</button><button class="go" id="go">Bắt đầu</button></div>
@@ -101,6 +98,10 @@ h1{font-size:20px;line-height:1.1;margin:0;font-weight:700;flex:1}
     <h2>Cài đặt <button class="icon" id="closeSet" aria-label="Đóng"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></h2>
     <h3>Khóa nhạc</h3>
     <div class="seg" id="clefSeg" role="group" aria-label="Chọn khóa"><button data-v="treble">Khóa Son</button><button data-v="bass">Khóa Fa</button></div>
+    <h3>Chế độ luyện</h3>
+    <div class="seg" id="modeSeg" role="group" aria-label="Chế độ luyện">
+    <button data-v="game">Theo nhịp</button><button data-v="seq">Tự do</button>
+  </div>
     <h3>Phạm vi nốt</h3><p class="tip" style="margin:0">Khóa Son: từ Đô giữa (dòng kẻ phụ dưới khuông) đến Son ngay trên dòng kẻ trên cùng. Khóa Fa: từ Son ở dòng kẻ dưới cùng đến Son ở khe thứ tư.</p>
     <h3>Tên nốt trên phím</h3>
     <div class="seg" id="nameSeg"><button data-v="vn">Đô Rê Mi</button><button data-v="en">C D E</button><button data-v="both">Cả hai</button></div>
@@ -130,7 +131,7 @@ const VN=["Đô","Rê","Mi","Fa","Son","La","Si"],EN=["C","D","E","F","G","A","B
 // diatonic index d = octave*7 + letter (C4 = 28). bottom = bottom staff line.
 const CLEF={treble:{bottom:30,path:TREBLE,dy:0,staff:[28,39],ledger:[28,39],name:"khóa Son"},
             bass:{bottom:18,path:BASS,dy:100,staff:[18,25],ledger:[18,25],name:"khóa Fa"}};
-const S=122,N=8;
+const S=122,N=16,SYS=2100;
 const $=id=>document.getElementById(id);
 const store={get(k,d){try{const v=localStorage.getItem("notnhac."+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem("notnhac."+k,JSON.stringify(v))}catch(e){}}};
 const set=Object.assign({clef:"treble",mode:"game",names:"vn",sound:"on",metro:"on",bpm:60},store.get("set",{}));
@@ -146,16 +147,17 @@ function ledgers(c,d,x,w){const b=CLEF[c].bottom,t=b+8;let s="";
   for(let l=t+2;l<=d;l+=2)s+=`<rect class="ln ld" x="${x-w}" y="${yOf(c,l)-15}" width="${2*w}" height="30"/>`;return s}
 const clefSvg=c=>`<path class="cl" d="${CLEF[c].path}" transform="translate(60,${CLEF[c].dy})"/>`;
 const head=(x,y)=>`<ellipse class="nh" cx="${x}" cy="${y}" rx="150" ry="106" transform="rotate(-22 ${x} ${y})"/>`;
-const xOf=k=>1760+k*680+(k>3?200:0),W=7360,PAGES=4,LEAD=0.3;
+const xOf=k=>{k%=8;return 1760+k*680+(k>3?200:0)},sysY=k=>-Math.floor(k/8)*SYS,W=7360,PAGES=2,LEAD=0.3;
+function setCur(i){const c=$("cur");if(!c)return;c.setAttribute("x",xOf(i)-150);c.setAttribute("transform",`translate(0,${sysY(i)})`)}
 const game0=()=>({on:false,t0:0,beat:1000,g:-1,page:0,right:0,wrong:0,done:{},lastBeat:-99,timer:0});
 let game=game0();
 function noteSvg(n,k){const x=xOf(k),y=yOf(clef,n.d),up=n.d<CLEF[clef].bottom+4;
   const stem=up?`<rect class="nh" x="${x+117}" y="${y}" width="28" height="850"/>`:`<rect class="nh" x="${x-145}" y="${y-850}" width="28" height="850"/>`;
-  return `<g id="n${k}">${ledgers(clef,n.d,x,200)}${stem}${head(x,y)}</g>`}
-const bars=()=>`<rect class="ln" x="4227" y="0" width="26" height="1000"/><rect class="ln" x="7180" y="0" width="26" height="1000"/><rect class="ln" x="7240" y="0" width="90" height="1000"/><text class="ts" x="1210" y="-744" transform="scale(1,-1)">4</text><text class="ts" x="1210" y="-256" transform="scale(1,-1)">4</text>`;
+  return `<g id="n${k}" transform="translate(0,${sysY(k)})">${ledgers(clef,n.d,x,200)}${stem}${head(x,y)}</g>`}
+const system=s=>`<g transform="translate(0,${-s*SYS})">${staffLines(20,s?W-20:W-130)}${clefSvg(clef)}<rect class="ln" x="4227" y="0" width="26" height="1000"/>${s?`<rect class="ln" x="7180" y="0" width="26" height="1000"/><rect class="ln" x="7240" y="0" width="90" height="1000"/>`:`<rect class="ln" x="7204" y="0" width="26" height="1000"/><text class="ts" x="1210" y="-744" transform="scale(1,-1)">4</text><text class="ts" x="1210" y="-256" transform="scale(1,-1)">4</text>`}</g>`;
 function draw(){
-  $("staff").setAttribute("viewBox",`0 -1460 ${W} 1920`);
-  $("staff").innerHTML=`<g transform="scale(1,-1)"><rect class="cur" id="cur" x="${xOf(idx)-150}" y="-440" width="300" height="1860" rx="60"/>${staffLines(20,W-20)}${clefSvg(clef)}${bars()}<g id="notes" class="in">${batch.map(noteSvg).join("")}</g></g>`;
+  $("staff").setAttribute("viewBox",`0 -1460 ${W} ${1920+SYS}`);
+  $("staff").innerHTML=`<g transform="scale(1,-1)"><rect class="cur" id="cur" x="${xOf(idx)-150}" transform="translate(0,${sysY(idx)})" y="-440" width="300" height="1860" rx="60"/>${system(0)}${system(1)}<g id="notes" class="in">${batch.map(noteSvg).join("")}</g></g>`;
   $("staff").setAttribute("aria-label",`Khuông ${CLEF[clef].name}, 2 ô nhịp 4/4 với ${batch.length} nốt đen`);
   setTimeout(()=>{const n=$("notes");n&&n.classList.remove("in")},30);
 }
@@ -214,7 +216,7 @@ function answer(i){
   else{flash(i,"bad",500);flash(n.d%7,"good",500);say("bad",`<b>Đây là ${nm(n)}</b><small>Bạn chọn ${VN[i]}</small>`)}
   idx++;const cur=$("cur");
   if(idx>=batch.length){locked=true;setTimeout(newBatch,ok?250:900)}
-  else if(cur)cur.setAttribute("x",xOf(idx)-150);
+  else setCur(idx);
   if(!ok&&idx<batch.length){locked=true;setTimeout(()=>locked=false,450)}
 }
 // Game mode: a beat per note, wrong or missed notes never stop the music
@@ -234,9 +236,9 @@ function gameTick(){const ph=(performance.now()-game.t0)/game.beat,b=Math.floor(
   game.g=g;if(g<0)return;
   if(g>=PAGES*N){endGame(false);return}
   const page=Math.floor(g/N);if(page!==game.page){game.page=page;newBatch()}
-  idx=g%N;const c=$("cur");c&&c.setAttribute("x",xOf(idx)-150);
+  idx=g%N;setCur(idx);
   if(g===0)say("",`<small>Bấm đúng nốt theo từng nhịp</small>`);
-  $("prog").textContent=`Ô nhịp ${Math.floor(g/4)+1}/${PAGES*2}`;
+  $("prog").textContent=`Ô nhịp ${Math.floor(g/4)+1}/${PAGES*N/4}`;
 }
 function startGame(){unlock();clearInterval(game.timer);lastKey="";streak=0;game=game0();newBatch();
   game.on=true;game.beat=60000/set.bpm;game.t0=performance.now()+4*game.beat;game.timer=setInterval(gameTick,12);
