@@ -31,6 +31,7 @@ h1{font-size:20px;line-height:1.1;margin:0;font-weight:700;flex:1}
 .seg button[aria-pressed=true]{background:light-dark(#fff,#3a3d44);color:var(--ink);box-shadow:0 1px 3px #0002}
 .seg.sm{margin-top:6px}.seg.sm button{min-height:40px;font-size:14px}
 .msg .again{margin-top:6px;min-height:44px;padding:0 22px;border-radius:12px;border:0;background:var(--felt);color:#fff;font-weight:700}
+#staff .ts{fill:var(--ink);font:800 640px "Be Vietnam Pro",sans-serif;text-anchor:middle;dominant-baseline:central}
 #staff .cur{fill:var(--felt);opacity:.1}
 #notes .done .nh,#notes .done .ld{fill:var(--ok)}#notes .miss .nh{fill:var(--bad)}
 .stage{flex:none;display:flex;flex-direction:column;padding:0 10px}
@@ -81,7 +82,7 @@ h1{font-size:20px;line-height:1.1;margin:0;font-weight:700;flex:1}
     <button data-v="treble">Khóa Son</button><button data-v="bass">Khóa Fa</button><button data-v="both">Cả hai</button>
   </div>
   <div class="seg sm" id="modeSeg" role="group" aria-label="Chế độ luyện">
-    <button data-v="one">Từng nốt</button><button data-v="seq">Chuỗi 8 nốt</button><button data-v="time">60 giây</button>
+    <button data-v="one">Từng nốt</button><button data-v="seq">2 ô nhịp 4/4</button><button data-v="time">60 giây</button>
   </div>
   <div class="stage">
     <svg id="staff" viewBox="0 -1460 1700 1920" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Khuông nhạc"></svg>
@@ -138,16 +139,17 @@ function ledgers(c,d,x,w){const b=CLEF[c].bottom,t=b+8;let s="";
 const clefSvg=c=>`<path class="cl" d="${CLEF[c].path}" transform="translate(60,${CLEF[c].dy})"/>`;
 const head=(x,y)=>`<ellipse class="nh" cx="${x}" cy="${y}" rx="150" ry="106" transform="rotate(-22 ${x} ${y})"/>`;
 const seq=()=>set.mode==="seq";
-const xOf=k=>seq()?950+k*290:1150;
+const xOf=k=>seq()?1690+k*320+(k>3?140:0):1150;
 
 function noteSvg(n,k){const x=xOf(k),y=yOf(clef,n.d),up=n.d<CLEF[clef].bottom+4;
   const stem=up?`<rect class="nh" x="${x+117}" y="${y}" width="28" height="850"/>`:`<rect class="nh" x="${x-145}" y="${y-850}" width="28" height="850"/>`;
   return `<g id="n${k}">${ledgers(clef,n.d,x,seq()?200:250)}${stem}${head(x,y)}</g>`}
+const bars=()=>`<rect class="ln" x="2877" y="0" width="26" height="1000"/><rect class="ln" x="4310" y="0" width="26" height="1000"/><rect class="ln" x="4370" y="0" width="90" height="1000"/><text class="ts" x="1150" y="-744" transform="scale(1,-1)">4</text><text class="ts" x="1150" y="-256" transform="scale(1,-1)">4</text>`;
 function draw(){
-  const W=seq()?950+(N-1)*290+260:1700;
+  const W=seq()?4490:1700;
   $("staff").setAttribute("viewBox",`0 -1460 ${W} 1920`);
-  $("staff").innerHTML=`<g transform="scale(1,-1)">${seq()?`<rect class="cur" id="cur" x="${xOf(0)-150}" y="-440" width="300" height="1860" rx="60"/>`:""}${staffLines(20,W-20)}${clefSvg(clef)}<g id="notes" class="in">${batch.map(noteSvg).join("")}</g></g>`;
-  $("staff").setAttribute("aria-label",`Khuông ${CLEF[clef].name} với ${batch.length} nốt nhạc`);
+  $("staff").innerHTML=`<g transform="scale(1,-1)">${seq()?`<rect class="cur" id="cur" x="${xOf(0)-150}" y="-440" width="300" height="1860" rx="60"/>`:""}${staffLines(20,W-20)}${clefSvg(clef)}${seq()?bars():""}<g id="notes" class="in">${batch.map(noteSvg).join("")}</g></g>`;
+  $("staff").style.height=seq()?"auto":"";$("staff").setAttribute("aria-label",`Khuông ${CLEF[clef].name} với ${batch.length} nốt nhạc`);
   setTimeout(()=>{const n=$("notes");n&&n.classList.remove("in")},30);
 }
 function pick(prev){const [a,b]=CLEF[clef].staff,p=[];
@@ -202,7 +204,7 @@ function tick(){if(!run.on)return;const left=Math.max(0,Math.ceil((run.end-Date.
     resetKeys();document.querySelectorAll(".k").forEach(k=>k.disabled=true);
     say("good",`<b>Hết giờ: ${run.right} nốt đúng</b><small>${rec?"Kỷ lục mới!":"Kỷ lục: "+prev+" nốt"}</small><br><button class="again" id="again">Chơi lại</button>`);
     $("again").addEventListener("click",()=>{stopRun();intro();newBatch()});score()}}
-function intro(){const t={one:"Chạm vào phím đúng tên nốt",seq:"Đọc lần lượt từ trái sang phải",time:"Bấm phím đầu tiên để bắt đầu đếm 60 giây"}[set.mode];say("",`<small>${t}</small>`)}
+function intro(){const t={one:"Chạm vào phím đúng tên nốt",seq:"Đọc lần lượt 8 nốt đen trong 2 ô nhịp 4/4, từ trái sang phải",time:"Bấm phím đầu tiên để bắt đầu đếm 60 giây"}[set.mode];say("",`<small>${t}</small>`)}
 const CN={treble:"khóa Son",bass:"khóa Fa",both:"cả hai khóa"};
 function score(){
   if(set.mode==="time"){$("sA").textContent=run.right;$("sAl").textContent="đúng";$("sBl").textContent="giây";if(!run.on)$("sB").textContent=run.over?0:60}
