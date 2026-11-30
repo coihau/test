@@ -139,14 +139,14 @@ function ledgers(c,d,x,w){const b=CLEF[c].bottom,t=b+8;let s="";
 const clefSvg=c=>`<path class="cl" d="${CLEF[c].path}" transform="translate(60,${CLEF[c].dy})"/>`;
 const head=(x,y)=>`<ellipse class="nh" cx="${x}" cy="${y}" rx="150" ry="106" transform="rotate(-22 ${x} ${y})"/>`;
 const seq=()=>set.mode==="seq";
-const xOf=k=>seq()?1690+k*320+(k>3?140:0):1150;
+const xOf=k=>seq()?1760+k*680+(k>3?200:0):1150;
 
 function noteSvg(n,k){const x=xOf(k),y=yOf(clef,n.d),up=n.d<CLEF[clef].bottom+4;
   const stem=up?`<rect class="nh" x="${x+117}" y="${y}" width="28" height="850"/>`:`<rect class="nh" x="${x-145}" y="${y-850}" width="28" height="850"/>`;
   return `<g id="n${k}">${ledgers(clef,n.d,x,seq()?200:250)}${stem}${head(x,y)}</g>`}
-const bars=()=>`<rect class="ln" x="2877" y="0" width="26" height="1000"/><rect class="ln" x="4310" y="0" width="26" height="1000"/><rect class="ln" x="4370" y="0" width="90" height="1000"/><text class="ts" x="1150" y="-744" transform="scale(1,-1)">4</text><text class="ts" x="1150" y="-256" transform="scale(1,-1)">4</text>`;
+const bars=()=>`<rect class="ln" x="4227" y="0" width="26" height="1000"/><rect class="ln" x="7180" y="0" width="26" height="1000"/><rect class="ln" x="7240" y="0" width="90" height="1000"/><text class="ts" x="1210" y="-744" transform="scale(1,-1)">4</text><text class="ts" x="1210" y="-256" transform="scale(1,-1)">4</text>`;
 function draw(){
-  const W=seq()?4490:1700;
+  const W=seq()?7360:1700;
   $("staff").setAttribute("viewBox",`0 -1460 ${W} 1920`);
   $("staff").innerHTML=`<g transform="scale(1,-1)">${seq()?`<rect class="cur" id="cur" x="${xOf(0)-150}" y="-440" width="300" height="1860" rx="60"/>`:""}${staffLines(20,W-20)}${clefSvg(clef)}${seq()?bars():""}<g id="notes" class="in">${batch.map(noteSvg).join("")}</g></g>`;
   $("staff").style.height=seq()?"auto":"";$("staff").setAttribute("aria-label",`Khuông ${CLEF[clef].name} với ${batch.length} nốt nhạc`);
