@@ -53,6 +53,7 @@ h1{font-size:20px;line-height:1.1;margin:0;font-weight:700;flex:1}
 .k.good{background:var(--ok);color:#fff;box-shadow:inset 0 -6px 0 #136b39}.k.good span{color:#e3f5ea}
 .k.bad{background:var(--bad);color:#fff;box-shadow:inset 0 -6px 0 #8f1f18}.k.bad span{color:#fbe4e2}
 .k:disabled{cursor:default}
+.keys,.k{touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .sheet{position:fixed;inset:0;background:#0007;display:none;align-items:flex-end;justify-content:center;z-index:5}
 .sheet.open{display:flex}
 .panel{background:var(--bg);width:100%;max-width:560px;max-height:92dvh;overflow:auto;border-radius:20px 20px 0 0;padding:18px 16px calc(20px + env(safe-area-inset-bottom))}
@@ -164,18 +165,37 @@ function newBatch(){
 }
 function resetKeys(){document.querySelectorAll(".k").forEach(k=>{k.className="k";k.disabled=false})}
 function flash(i,cls,ms){const k=document.querySelectorAll(".k")[i];k.classList.add(cls);setTimeout(()=>k.classList.remove(cls),ms)}
-function tone(d){if(set.sound!=="on")return;try{
-  actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==="suspended")actx.resume();
-  const midi=12*(Math.floor(d/7)+1)+SEMI[d%7],f=440*2**((midi-69)/12),t=actx.currentTime,g=actx.createGain();
-  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.35,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+1.1);g.connect(actx.destination);
+// Audio: unlocked inside the first touch; iOS silent switch handled via audioSession / silent <audio>.
+let unlocked=false,silentEl=null;
+function silentWav(){const n=4410,b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};
+  w(0,"RIFF");v.setUint32(4,36+n*2,true);w(8,"WAVEfmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,44100,true);v.setUint32(28,88200,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,"data");v.setUint32(40,n*2,true);
+  return URL.createObjectURL(new Blob([b],{type:"audio/wav"}))}
+function unlock(){
+  if(set.sound!=="on")return;
+  try{if(navigator.audioSession)navigator.audioSession.type="playback"}catch(e){}
+  try{if(!actx){actx=new (window.AudioContext||window.webkitAudioContext)({latencyHint:"interactive"})}
+    if(actx.state!=="running")actx.resume();
+    if(!unlocked){const o=actx.createBuffer(1,1,22050),src=actx.createBufferSource();src.buffer=o;src.connect(actx.destination);src.start(0);unlocked=true}}catch(e){}
+  try{if(!silentEl){silentEl=new Audio(silentWav());silentEl.loop=true;silentEl.setAttribute("playsinline","");silentEl.volume=0.01}
+    if(silentEl.paused){const pr=silentEl.play();pr&&pr.catch(()=>{})}}catch(e){}
+}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&actx&&actx.state!=="running")actx.resume().catch(()=>{})});
+function tone(d){if(set.sound!=="on"||!actx)return;try{
+  if(actx.state!=="running")actx.resume();
+  const midi=12*(Math.floor(d/7)+1)+SEMI[d%7],f=440*2**((midi-69)/12),t=actx.currentTime+.005,g=actx.createGain();
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.35,t+.008);g.gain.exponentialRampToValueAtTime(.001,t+1.1);g.connect(actx.destination);
   for(const [m,v,ty] of [[1,1,"triangle"],[2,.25,"sine"],[3,.08,"sine"]]){const o=actx.createOscillator(),gg=actx.createGain();o.type=ty;o.frequency.value=f*m;gg.gain.value=v;o.connect(gg).connect(g);o.start(t);o.stop(t+1.2)}
 }catch(e){}}
+// pitch of pressed key: same letter, nearest to the note being read
+function keyPitch(i){const base=batch[idx]?batch[idx].d:(clef==="bass"?21:34),d0=base-base%7+i;
+  return [d0-7,d0,d0+7].sort((a,b)=>Math.abs(a-base)-Math.abs(b-base))[0]}
+function press(i){unlock();tone(keyPitch(i));answer(i)}
 function say(cls,html){$("msg").className="msg "+cls;$("msg").innerHTML=html}
 function answer(i){
   if(locked||run.over||!batch.length)return;
   if(set.mode==="time"&&!run.on)startRun();
   const n=batch[idx],ok=n.d%7===i,lb=label(n.d),key=clef+n.d,name=`${lb.vn} <small>(${lb.en})</small>`;
-  st.total++;tone(n.d);
+  st.total++;
   if(ok){st.right++;streak++;st.best=Math.max(st.best,streak);if(st.miss[key])st.miss[key]--;if(run.on)run.right++}
   else{streak=0;st.miss[key]=(st.miss[key]||0)+1}
   store.set("stats",st);score();
@@ -189,7 +209,7 @@ function answer(i){
     if(!ok&&idx<batch.length){locked=true;setTimeout(()=>locked=false,450)}
     return;
   }
-  locked=true;const ks=document.querySelectorAll(".k");ks.forEach(k=>k.disabled=true);
+  locked=true;const ks=document.querySelectorAll(".k");
   ks[n.d%7].classList.add("good");$("n0").classList.add(ok?"done":"miss");
   if(ok)say("good",`<b>Đúng: ${name}</b>`);
   else{ks[i].classList.add("bad");say("bad",`<b>Đây là ${name}</b><small>Bạn chọn ${VN[i]}</small>`)}
@@ -201,7 +221,7 @@ function tick(){if(!run.on)return;const left=Math.max(0,Math.ceil((run.end-Date.
   $("sB").textContent=left;
   if(left<=0){clearInterval(run.timer);run.on=false;run.over=true;locked=true;
     const prev=st.timeBest[set.clef]||0,rec=run.right>prev;if(rec)st.timeBest[set.clef]=run.right;store.set("stats",st);
-    resetKeys();document.querySelectorAll(".k").forEach(k=>k.disabled=true);
+    resetKeys();
     say("good",`<b>Hết giờ: ${run.right} nốt đúng</b><small>${rec?"Kỷ lục mới!":"Kỷ lục: "+prev+" nốt"}</small><br><button class="again" id="again">Chơi lại</button>`);
     $("again").addEventListener("click",()=>{stopRun();intro();newBatch()});score()}}
 function intro(){const t={one:"Chạm vào phím đúng tên nốt",seq:"Đọc lần lượt 8 nốt đen trong 2 ô nhịp 4/4, từ trái sang phải",time:"Bấm phím đầu tiên để bắt đầu đếm 60 giây"}[set.mode];say("",`<small>${t}</small>`)}
@@ -232,9 +252,11 @@ bindSeg("clefSeg","clef",restart);
 bindSeg("modeSeg","mode",restart);
 bindSeg("nameSeg","names",()=>{keys();newBatch()});
 bindSeg("soundSeg","sound");
-$("keys").addEventListener("click",e=>{const b=e.target.closest(".k");if(b)answer(+b.dataset.i)});
+$("keys").addEventListener("pointerdown",e=>{const b=e.target.closest(".k");if(!b)return;e.preventDefault();press(+b.dataset.i)});
+$("keys").addEventListener("click",e=>{const b=e.target.closest(".k");if(b&&e.detail===0)press(+b.dataset.i)});
+$("keys").addEventListener("touchend",()=>unlock(),{passive:true});
 document.addEventListener("keydown",e=>{if($("sheet").classList.contains("open")){if(e.key==="Escape")closeSheet();return}
-  const i="cdefgab".indexOf(e.key.toLowerCase()),j="1234567".indexOf(e.key);if(i>=0)answer(i);else if(j>=0)answer(j)});
+  const i="cdefgab".indexOf(e.key.toLowerCase()),j="1234567".indexOf(e.key);if(i>=0)press(i);else if(j>=0)press(j)});
 const closeSheet=()=>$("sheet").classList.remove("open");
 $("openSet").addEventListener("click",()=>{score();$("sheet").classList.add("open");$("closeSet").focus()});
 $("closeSet").addEventListener("click",closeSheet);
