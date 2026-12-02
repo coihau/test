@@ -98,7 +98,7 @@ h1{font-size:20px;line-height:1.1;margin:0;font-weight:700;flex:1}
   <div class="panel">
     <h2>Cài đặt <button class="icon" id="closeSet" aria-label="Đóng"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></h2>
     <h3>Khóa nhạc</h3>
-    <div class="seg" id="clefSeg" role="group" aria-label="Chọn khóa"><button data-v="treble">Khóa Son</button><button data-v="bass">Khóa Fa</button></div>
+    <div class="seg" id="clefSeg" role="group" aria-label="Chọn khóa"><button data-v="treble">Khóa Son</button><button data-v="bass">Khóa Fa</button><button data-v="grand">Son + Fa</button></div>
     <h3>Chế độ luyện</h3>
     <div class="seg" id="modeSeg" role="group" aria-label="Chế độ luyện">
     <button data-v="game">Theo nhịp</button><button data-v="seq">Tự do</button>
@@ -152,25 +152,27 @@ const xOf=k=>{k%=8;return 1760+k*680+(k>3?200:0)},sysY=k=>-Math.floor(k/8)*SYS,W
 function setCur(i){const c=$("cur");if(!c)return;c.setAttribute("x",xOf(i)-150);c.setAttribute("transform",`translate(0,${sysY(i)})`)}
 const game0=()=>({on:false,t0:0,beat:1000,g:-1,page:0,right:0,wrong:0,done:{},lastBeat:-99,timer:0});
 let game=game0();
-function noteSvg(n,k){const x=xOf(k),y=yOf(clef,n.d),up=n.d<CLEF[clef].bottom+4;
+const TS=`<text class="ts" x="1210" y="-744" transform="scale(1,-1)">4</text><text class="ts" x="1210" y="-256" transform="scale(1,-1)">4</text>`;
+const sysClef=s=>set.clef==="grand"?(s?"bass":"treble"):set.clef;
+function noteSvg(n,k){const x=xOf(k),y=yOf(n.c,n.d),up=n.d<CLEF[n.c].bottom+4;
   const stem=up?`<rect class="nh" x="${x+117}" y="${y}" width="28" height="850"/>`:`<rect class="nh" x="${x-145}" y="${y-850}" width="28" height="850"/>`;
-  return `<g id="n${k}" transform="translate(0,${sysY(k)})">${ledgers(clef,n.d,x,200)}${stem}${head(x,y)}</g>`}
-const system=s=>`<g transform="translate(0,${-s*SYS})">${staffLines(20,s?W-20:W-130)}${clefSvg(clef)}<rect class="ln" x="4227" y="0" width="26" height="1000"/>${s?`<rect class="ln" x="7180" y="0" width="26" height="1000"/><rect class="ln" x="7240" y="0" width="90" height="1000"/>`:`<rect class="ln" x="7204" y="0" width="26" height="1000"/><text class="ts" x="1210" y="-744" transform="scale(1,-1)">4</text><text class="ts" x="1210" y="-256" transform="scale(1,-1)">4</text>`}</g>`;
+  return `<g id="n${k}" transform="translate(0,${sysY(k)})">${ledgers(n.c,n.d,x,200)}${stem}${head(x,y)}</g>`}
+const system=s=>`<g transform="translate(0,${-s*SYS})">${staffLines(20,s?W-20:W-130)}${clefSvg(sysClef(s))}${s&&set.clef==="grand"?TS:""}<rect class="ln" x="4227" y="0" width="26" height="1000"/>${s?`<rect class="ln" x="7180" y="0" width="26" height="1000"/><rect class="ln" x="7240" y="0" width="90" height="1000"/>`:`<rect class="ln" x="7204" y="0" width="26" height="1000"/><text class="ts" x="1210" y="-744" transform="scale(1,-1)">4</text><text class="ts" x="1210" y="-256" transform="scale(1,-1)">4</text>`}</g>`;
 function draw(){
   $("staff").setAttribute("viewBox",`0 -1460 ${W} ${1920+SYS}`);
-  $("staff").innerHTML=`<g transform="scale(1,-1)"><rect class="cur" id="cur" x="${xOf(idx)-150}" transform="translate(0,${sysY(idx)})" y="-440" width="300" height="1860" rx="60"/>${system(0)}${system(1)}<g id="notes" class="in">${batch.map(noteSvg).join("")}</g></g>`;
-  $("staff").setAttribute("aria-label",`Khuông ${CLEF[clef].name}, 2 ô nhịp 4/4 với ${batch.length} nốt đen`);
+  $("staff").innerHTML=`<g transform="scale(1,-1)"><rect class="cur" id="cur" x="${xOf(idx)-150}" transform="translate(0,${sysY(idx)})" y="-440" width="300" height="1860" rx="60"/>${set.clef==="grand"?`<rect class="ln" x="20" y="${-SYS}" width="30" height="${SYS+1000}"/>`:""}${system(0)}${system(1)}<g id="notes" class="in">${batch.map(noteSvg).join("")}</g></g>`;
+  $("staff").setAttribute("aria-label",set.clef==="grand"?`Khuông khóa Son ở trên, khóa Fa ở dưới, ${batch.length} nốt đen`:`Khuông ${CLEF[set.clef].name}, 2 ô nhịp 4/4 với ${batch.length} nốt đen`);
   setTimeout(()=>{const n=$("notes");n&&n.classList.remove("in")},30);
 }
-function pick(prev){const [a,b]=CLEF[clef].staff,p=[];
+function pick(clef,prev){const [a,b]=CLEF[clef].staff,p=[];
   for(let d=a;d<=b;d++)if(d!==prev)p.push(d);
   const w=p.map(d=>1+Math.min(4,st.miss[clef+d]||0)*1.5);let r=Math.random()*w.reduce((x,y)=>x+y,0),i=0;
   while(i<p.length-1&&r>w[i]){r-=w[i];i++}return p[i]}
 function newBatch(){
-  clef=set.clef;
-  let prev=lastKey.startsWith(clef)?+lastKey.slice(clef.length):-1;batch=[];
-  for(let k=0;k<N;k++){prev=pick(prev);batch.push({d:prev})}
-  lastKey=clef+prev;idx=0;locked=false;resetKeys();draw();
+  clef=sysClef(0);batch=[];const prev={};
+  if(lastKey){const c=lastKey.startsWith("treble")?"treble":"bass";prev[c]=+lastKey.slice(c.length)}
+  for(let k=0;k<N;k++){const c=sysClef(Math.floor(k/8));prev[c]=pick(c,prev[c]??-1);batch.push({c,d:prev[c]})}
+  const l=batch[N-1];lastKey=l.c+l.d;idx=0;locked=false;resetKeys();draw();
 }
 function resetKeys(){document.querySelectorAll(".k").forEach(k=>{k.className="k"})}
 function flash(i,cls,ms){const k=document.querySelectorAll(".k")[i];k.classList.add(cls);setTimeout(()=>k.classList.remove(cls),ms)}
@@ -196,14 +198,14 @@ function tone(d){if(set.sound!=="on"||!actx)return;try{
   for(const [m,v,ty] of [[1,1,"triangle"],[2,.25,"sine"],[3,.08,"sine"]]){const o=actx.createOscillator(),gg=actx.createGain();o.type=ty;o.frequency.value=f*m;gg.gain.value=v;o.connect(gg).connect(g);o.start(t);o.stop(t+1.2)}
 }catch(e){}}
 // pitch of pressed key: same letter, nearest to the note being read
-function keyPitch(i){const base=batch[idx]?batch[idx].d:(clef==="bass"?21:34),d0=base-base%7+i;
+function keyPitch(i){const base=batch[idx]?batch[idx].d:(sysClef(Math.floor(idx/8))==="bass"?21:34),d0=base-base%7+i;
   return [d0-7,d0,d0+7].sort((a,b)=>Math.abs(a-base)-Math.abs(b-base))[0]}
 function press(i){unlock();tone(keyPitch(i));answer(i)}
 function click(acc){if(set.sound!=="on"||set.metro!=="on"||!actx)return;try{const t=actx.currentTime,o=actx.createOscillator(),g=actx.createGain();
   o.frequency.value=acc?1760:1180;g.gain.setValueAtTime(acc?.16:.1,t);g.gain.exponentialRampToValueAtTime(.001,t+.05);o.connect(g).connect(actx.destination);o.start(t);o.stop(t+.06)}catch(e){}}
 function press(i){unlock();tone(keyPitch(i));if(set.mode==="game")gameTap(i);else answer(i)}
 function say(cls,html){$("msg").className="msg "+cls;$("msg").innerHTML=html}
-function record(n,ok){const key=clef+n.d;st.total++;
+function record(n,ok){const key=n.c+n.d;st.total++;
   if(ok){st.right++;streak++;st.best=Math.max(st.best,streak);if(st.miss[key])st.miss[key]--}
   else{streak=0;st.miss[key]=(st.miss[key]||0)+1}
   store.set("stats",st)}
@@ -252,7 +254,7 @@ function bpm(v){set.bpm=Math.max(20,Math.min(200,v));store.set("set",set);$("bpm
   if(game.on){const now=performance.now(),ph=(now-game.t0)/game.beat;game.beat=60000/set.bpm;game.t0=now-ph*game.beat}}
 function intro(){$("gctl").hidden=set.mode!=="game";
   say("",`<small>${set.mode==="game"?"Chọn tempo rồi bấm Bắt đầu. Sai hay lỡ nhịp nhạc vẫn chạy tiếp.":"Đọc lần lượt từ trái sang phải, không tính giờ."}</small>`)}
-const CN={treble:"khóa Son",bass:"khóa Fa"};
+const CN={treble:"khóa Son",bass:"khóa Fa",grand:"Son + Fa"};
 function score(){
   if(set.mode==="game"){$("sA").textContent=game.right;$("sAl").textContent="đúng";$("sB").textContent=game.wrong;$("sBl").textContent="sai"}
   else{$("sA").textContent=st.right;$("sAl").textContent="đúng";$("sB").textContent=streak;$("sBl").textContent="chuỗi"}
@@ -295,7 +297,7 @@ $("sheet").addEventListener("click",e=>{if(e.target===$("sheet"))closeSheet()});
 $("reset").addEventListener("click",()=>{st.right=st.total=st.best=0;st.miss={};st.gameBest={};streak=0;store.set("stats",st);score()});
 
 if(!["seq","game"].includes(set.mode))set.mode="game";
-if(!CLEF[set.clef])set.clef="treble";
+if(!CLEF[set.clef]&&set.clef!=="grand")set.clef="treble";
 keys();segs();bpm(set.bpm);intro();score();ref("treble");ref("bass");newBatch();
 }
 </script>
