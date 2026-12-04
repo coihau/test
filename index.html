@@ -110,6 +110,8 @@ h1{font-size:20px;line-height:1.1;margin:0;font-weight:700;flex:1}
     <div class="seg" id="soundSeg"><button data-v="on">Bật</button><button data-v="off">Tắt</button></div>
     <h3>Tiếng gõ nhịp (chế độ theo nhịp)</h3>
     <div class="seg" id="metroSeg"><button data-v="on">Bật</button><button data-v="off">Tắt</button></div>
+    <h3>Số nốt mỗi lượt (chế độ theo nhịp)</h3>
+    <div class="seg" id="lenSeg"><button data-v="32">32</button><button data-v="64">64</button><button data-v="96">96</button><button data-v="128">128</button></div>
     <h3>Thống kê</h3>
     <div class="stats"><div><b id="tTotal">0</b>đã trả lời</div><div><b id="tAcc">–</b>chính xác</div><div><b id="tBest">0</b>chuỗi dài nhất</div></div>
     <p class="weak" id="tBests"></p>
@@ -135,7 +137,7 @@ const CLEF={treble:{bottom:30,path:TREBLE,dy:0,staff:[28,39],ledger:[28,39],name
 const S=122,N=16,SYS=2100;
 const $=id=>document.getElementById(id);
 const store={get(k,d){try{const v=localStorage.getItem("notnhac."+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem("notnhac."+k,JSON.stringify(v))}catch(e){}}};
-const set=Object.assign({clef:"treble",mode:"game",names:"vn",sound:"on",metro:"on",bpm:60},store.get("set",{}));
+const set=Object.assign({clef:"treble",mode:"game",names:"vn",sound:"on",metro:"on",bpm:60,len:"64"},store.get("set",{}));
 const st=Object.assign({right:0,total:0,best:0,miss:{},gameBest:{}},store.get("stats",{}));
 st.gameBest=st.gameBest||{};
 let streak=0,batch=[],idx=0,clef="treble",lastKey="",locked=false,actx=null;
@@ -148,7 +150,7 @@ function ledgers(c,d,x,w){const b=CLEF[c].bottom,t=b+8;let s="";
   for(let l=t+2;l<=d;l+=2)s+=`<rect class="ln ld" x="${x-w}" y="${yOf(c,l)-15}" width="${2*w}" height="30"/>`;return s}
 const clefSvg=c=>`<path class="cl" d="${CLEF[c].path}" transform="translate(60,${CLEF[c].dy})"/>`;
 const head=(x,y)=>`<ellipse class="nh" cx="${x}" cy="${y}" rx="150" ry="106" transform="rotate(-22 ${x} ${y})"/>`;
-const xOf=k=>{k%=8;return 1760+k*680+(k>3?200:0)},sysY=k=>-Math.floor(k/8)*SYS,W=7360,PAGES=2,LEAD=0.3;
+const xOf=k=>{k%=8;return 1760+k*680+(k>3?200:0)},sysY=k=>-Math.floor(k/8)*SYS,W=7360,LEAD=0.3,TOTAL=()=>[32,64,96,128].includes(+set.len)?+set.len:64;
 function setCur(i){const c=$("cur");if(!c)return;c.setAttribute("x",xOf(i)-150);c.setAttribute("transform",`translate(0,${sysY(i)})`)}
 const game0=()=>({on:false,t0:0,beat:1000,g:-1,page:0,right:0,wrong:0,done:{},lastBeat:-99,timer:0});
 let game=game0();
@@ -231,24 +233,24 @@ function judge(k,i){const n=batch[k%N],ok=i>=0&&n.d%7===i;game.done[k]=1;record(
   else{flash(n.d%7,"good",300);say("bad",`<b>Lỡ nhịp: ${nm(n)}</b>`)}
   score()}
 function gameTap(i){if(!game.on)return;const g=Math.floor((performance.now()-game.t0)/game.beat+LEAD);
-  if(g!==game.g||g<0||g>=PAGES*N||game.done[g])return;judge(g,i)}
+  if(g!==game.g||g<0||g>=TOTAL()||game.done[g])return;judge(g,i)}
 function gameTick(){const ph=(performance.now()-game.t0)/game.beat,b=Math.floor(ph);
-  if(b!==game.lastBeat){game.lastBeat=b;if(b>=-4&&b<PAGES*N)click(b<0||b%4===0);if(b<0)say("",`<b>${-b}</b><small>Đếm nhịp, chuẩn bị...</small>`)}
+  if(b!==game.lastBeat){game.lastBeat=b;if(b>=-4&&b<TOTAL())click(b<0||b%4===0);if(b<0)say("",`<b>${-b}</b><small>Đếm nhịp, chuẩn bị...</small>`)}
   const g=Math.floor(ph+LEAD);if(g===game.g)return;
-  for(let k=Math.max(0,game.g);k<g&&k<PAGES*N;k++)if(!game.done[k])judge(k,-1);
+  for(let k=Math.max(0,game.g);k<g&&k<TOTAL();k++)if(!game.done[k])judge(k,-1);
   game.g=g;if(g<0)return;
-  if(g>=PAGES*N){endGame(false);return}
+  if(g>=TOTAL()){endGame(false);return}
   const page=Math.floor(g/N);if(page!==game.page){game.page=page;newBatch()}
   idx=g%N;setCur(idx);
   if(g===0)say("",`<small>Bấm đúng nốt theo từng nhịp</small>`);
-  $("prog").textContent=`Ô nhịp ${Math.floor(g/4)+1}/${PAGES*N/4}`;
+  $("prog").textContent=`Ô nhịp ${Math.floor(g/4)+1}/${TOTAL()/4}`;
 }
 function startGame(){unlock();clearInterval(game.timer);lastKey="";streak=0;game=game0();newBatch();
   game.on=true;game.beat=60000/set.bpm;game.t0=performance.now()+4*game.beat;game.timer=setInterval(gameTick,12);
   $("go").textContent="Dừng";score();gameTick()}
 function endGame(silent){clearInterval(game.timer);const was=game.on;game.on=false;$("go").textContent="Bắt đầu";$("prog").textContent="";
   if(silent||!was)return;const tot=game.right+game.wrong,pct=tot?Math.round(100*game.right/tot):0;
-  const k=set.clef+"@"+set.bpm,prev=st.gameBest[k],rec=tot>=PAGES*N&&(prev==null||pct>prev);if(rec){st.gameBest[k]=pct;store.set("stats",st)}
+  const k=set.clef+"@"+set.bpm+"@"+TOTAL(),prev=st.gameBest[k],rec=tot>=TOTAL()&&(prev==null||pct>prev);if(rec){st.gameBest[k]=pct;store.set("stats",st)}
   say("good",`<b>${game.right}/${tot} nốt đúng (${pct}%)</b><small>Tempo ${set.bpm} BPM${rec?" · kỷ lục mới":prev!=null?" · kỷ lục "+prev+"%":""}</small>`);score()}
 function bpm(v){set.bpm=Math.max(20,Math.min(200,v));store.set("set",set);$("bpm").textContent=set.bpm;
   if(game.on){const now=performance.now(),ph=(now-game.t0)/game.beat;game.beat=60000/set.bpm;game.t0=now-ph*game.beat}}
@@ -259,7 +261,7 @@ function score(){
   if(set.mode==="game"){$("sA").textContent=game.right;$("sAl").textContent="đúng";$("sB").textContent=game.wrong;$("sBl").textContent="sai"}
   else{$("sA").textContent=st.right;$("sAl").textContent="đúng";$("sB").textContent=streak;$("sBl").textContent="chuỗi"}
   $("tTotal").textContent=st.total;$("tAcc").textContent=st.total?Math.round(100*st.right/st.total)+"%":"–";$("tBest").textContent=st.best;
-  const tb=Object.entries(st.gameBest).filter(([k])=>CN[k.split("@")[0]]).map(([k,v])=>{const [c,b]=k.split("@");return `${CN[c]} ${b} BPM: ${v}%`});
+  const tb=Object.entries(st.gameBest).filter(([k])=>CN[k.split("@")[0]]).map(([k,v])=>{const [c,b,n]=k.split("@");return `${CN[c]}, ${b} BPM, ${n||32} nốt: ${v}%`});
   $("tBests").textContent=tb.length?"Kỷ lục chế độ theo nhịp: "+tb.join("; ")+".":"Chưa có kỷ lục ở chế độ theo nhịp.";
   const weak=Object.entries(st.miss).filter(e=>e[1]>0).sort((a,b)=>b[1]-a[1]).slice(0,4)
     .map(([k,v])=>{const c=k.startsWith("treble")?"treble":"bass",d=+k.slice(c.length),n=label(d);return `${n.vn} ${n.en} (${c==="treble"?"Son":"Fa"})`});
@@ -273,7 +275,7 @@ function ref(c){const [a,b]=CLEF[c].staff,x0=900,step=500,W=x0+(b-a+1)*step+60;l
     txt+=`<text x="${x}" y="1110" text-anchor="middle">${n.vn}</text><text class="o" x="${x}" y="1330" text-anchor="middle">${n.en}</text>`}
   const top=Math.max(yOf(c,b)+150,1400),h=top+1420;
   $(c==="treble"?"refT":"refB").innerHTML=`<svg viewBox="0 ${-top} ${W} ${h}" style="width:${Math.round(W*250/h)}px"><g transform="scale(1,-1)">${staffLines(20,W-20)}${clefSvg(c)}${notes}</g>${txt}</svg>`}
-function segs(){for(const [id,k] of [["clefSeg","clef"],["modeSeg","mode"],["nameSeg","names"],["soundSeg","sound"],["metroSeg","metro"]])
+function segs(){for(const [id,k] of [["clefSeg","clef"],["modeSeg","mode"],["nameSeg","names"],["soundSeg","sound"],["metroSeg","metro"],["lenSeg","len"]])
   document.querySelectorAll(`#${id} button`).forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===set[k]))}
 function bindSeg(id,k,after){$(id).addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;set[k]=b.dataset.v;store.set("set",set);segs();after&&after()})}
 const restart=()=>{endGame(true);game=game0();streak=0;lastKey="";intro();score();newBatch()};
@@ -282,6 +284,7 @@ bindSeg("modeSeg","mode",restart);
 bindSeg("nameSeg","names",keys);
 bindSeg("soundSeg","sound");
 bindSeg("metroSeg","metro");
+bindSeg("lenSeg","len",restart);
 // tap = ±1 BPM; hold to change quickly
 for(const [id,dir] of [["slower",-1],["faster",1]]){const b=$(id);let t1=0,t2=0;
   const stop=()=>{clearTimeout(t1);clearInterval(t2)};
