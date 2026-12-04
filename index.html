@@ -37,7 +37,7 @@ h1{font-size:20px;line-height:1.1;margin:0;font-weight:700;flex:1}
 .stage{flex:none;display:flex;flex-direction:column;padding:4px 10px 0}
 #staff{width:100%;height:auto;display:block}
 .gctl{display:flex;gap:8px;align-items:center;justify-content:center;padding:6px 0 0}.gctl[hidden]{display:none}
-.gctl .icon{font-size:24px;font-weight:500}
+.gctl .icon{font-size:24px;font-weight:500;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .bpm{min-width:72px;text-align:center;font-size:12px;color:var(--mute);line-height:1.1}.bpm b{display:block;font-size:22px;color:var(--ink);font-variant-numeric:tabular-nums}
 .go{min-height:44px;min-width:104px;padding:0 18px;border-radius:12px;border:0;background:var(--felt);color:#fff;font-weight:700}
 .prog{text-align:center;font-size:13px;color:var(--mute);min-height:18px}
@@ -282,8 +282,13 @@ bindSeg("modeSeg","mode",restart);
 bindSeg("nameSeg","names",keys);
 bindSeg("soundSeg","sound");
 bindSeg("metroSeg","metro");
-$("slower").addEventListener("click",()=>bpm(set.bpm-5));
-$("faster").addEventListener("click",()=>bpm(set.bpm+5));
+// tap = ±1 BPM; hold to change quickly
+for(const [id,dir] of [["slower",-1],["faster",1]]){const b=$(id);let t1=0,t2=0;
+  const stop=()=>{clearTimeout(t1);clearInterval(t2)};
+  b.addEventListener("pointerdown",e=>{e.preventDefault();stop();bpm(set.bpm+dir);t1=setTimeout(()=>{t2=setInterval(()=>bpm(set.bpm+dir),70)},450)});
+  for(const ev of ["pointerup","pointerleave","pointercancel"])b.addEventListener(ev,stop);
+  b.addEventListener("click",e=>{if(e.detail===0)bpm(set.bpm+dir)});
+  b.addEventListener("contextmenu",e=>e.preventDefault())}
 $("go").addEventListener("click",()=>game.on?endGame(false):startGame());
 $("keys").addEventListener("pointerdown",e=>{const b=e.target.closest(".k");if(!b)return;e.preventDefault();press(+b.dataset.i)});
 $("keys").addEventListener("click",e=>{const b=e.target.closest(".k");if(b&&e.detail===0)press(+b.dataset.i)});
